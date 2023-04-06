@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/lynchborg/automapper/automapper.go (79.5%)</option>
+				<option value="file0">github.com/lynchborg/automapper/automapper.go (80.3%)</option>
 				
 				</select>
 			</div>
@@ -90,15 +90,26 @@ func New[S any, D any]() Config[S, D] <span class="cov8" title="1">{
         src := new(S)
         destType := reflect.TypeOf(*dest)
         srcType := reflect.TypeOf(*src)
-        m := Config[S, D]{
+
+        if destType.Kind() != reflect.Struct || destType.Kind() == reflect.Ptr &amp;&amp; destType.Elem().Kind() != reflect.Struct </span><span class="cov8" title="1">{
+                // must be a pointer to a struct
+                panic("destination type D was not a struct or pointer to one")</span>
+        }
+
+        <span class="cov8" title="1">if srcType.Kind() != reflect.Struct || srcType.Kind() == reflect.Ptr &amp;&amp; srcType.Elem().Kind() != reflect.Struct </span><span class="cov0" title="0">{
+                // must be a pointer to a struct
+                panic("source type T was not a struct or pointer to one")</span>
+        }
+
+        <span class="cov8" title="1">m := Config[S, D]{
                 fieldMappings: map[string]Opts{},
                 destType:      destType,
                 destFields:    destType.NumField(),
                 srcType:       srcType,
                 srcFields:     srcType.NumField(),
         }
-        return m
-}</span>
+        return m</span>
+}
 
 type IncompatibleTypesErr struct {
         src  reflect.Type
@@ -320,17 +331,7 @@ func (m Config[S, D]) ForField(fieldFunc func(d *D) any, option func(o *Opts)) C
         structValue := reflect.ValueOf(d)
         fieldValue := reflect.ValueOf(field)
 
-        if structValue.IsNil() </span><span class="cov0" title="0">{
-                // treat a nil struct pointer as valid
-                panic("value can not be nil")</span>
-        }
-
-        <span class="cov8" title="1">if structValue.Kind() != reflect.Ptr || !structValue.IsNil() &amp;&amp; structValue.Elem().Kind() != reflect.Struct </span><span class="cov0" title="0">{
-                // must be a pointer to a struct
-                panic("destination was not a struct")</span>
-        }
-
-        <span class="cov8" title="1">structValue = structValue.Elem()
+        structValue = structValue.Elem()
 
         if fieldValue.Kind() != reflect.Ptr </span><span class="cov0" title="0">{
                 panic("fieldFunc return value must be pointer to struct field")</span>
