@@ -1,0 +1,385 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>automapper: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/lynchborg/automapper/automapper.go (79.5%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package automapper
+
+import (
+        "fmt"
+        "reflect"
+)
+
+type Config[S any, D any] struct {
+        fieldMappings map[string]Opts
+        destType      reflect.Type
+        destFields    int
+        srcType       reflect.Type
+        srcFields     int
+}
+
+// New creates a new config for mapping from S (source) to D (destination)
+func New[S any, D any]() Config[S, D] <span class="cov8" title="1">{
+        dest := new(D)
+        src := new(S)
+        destType := reflect.TypeOf(*dest)
+        srcType := reflect.TypeOf(*src)
+        m := Config[S, D]{
+                fieldMappings: map[string]Opts{},
+                destType:      destType,
+                destFields:    destType.NumField(),
+                srcType:       srcType,
+                srcFields:     srcType.NumField(),
+        }
+        return m
+}</span>
+
+type IncompatibleTypesErr struct {
+        src  reflect.Type
+        dest reflect.Type
+}
+
+func (i IncompatibleTypesErr) Error() string <span class="cov0" title="0">{
+        return fmt.Sprintf("destination type is %s, source is %s", i.dest, i.src)
+}</span>
+
+func (m Config[S, D]) mapAny(srcType reflect.Type, srcValue reflect.Value, destType reflect.Type, destValue reflect.Value) error <span class="cov8" title="1">{
+
+        switch destType.Kind() </span>{
+        case reflect.Struct:<span class="cov8" title="1">
+                if srcType.Kind() != reflect.Struct </span><span class="cov0" title="0">{
+                        return IncompatibleTypesErr{src: srcType, dest: destType}
+                }</span>
+                <span class="cov8" title="1">if srcType != destType </span><span class="cov0" title="0">{
+                        return IncompatibleTypesErr{src: srcType, dest: destType}
+                }</span>
+                <span class="cov8" title="1">destValue.Set(srcValue)
+                return nil</span>
+
+        case reflect.Slice:<span class="cov8" title="1">
+                if srcType.Kind() != reflect.Slice </span><span class="cov0" title="0">{
+                        return IncompatibleTypesErr{src: srcType, dest: destType}
+                }</span>
+
+                <span class="cov8" title="1">if srcType.Elem().Kind() != destType.Elem().Kind() </span><span class="cov0" title="0">{
+                        return IncompatibleTypesErr{src: srcType, dest: destType}
+                }</span>
+                <span class="cov8" title="1">if srcValue.IsNil() </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+                <span class="cov8" title="1">if srcType.Elem() != destType.Elem() </span><span class="cov8" title="1">{
+                        // need to cast
+                        destValue.Set(reflect.MakeSlice(destType, srcValue.Len(), srcValue.Len()))
+                        for i := 0; i &lt; srcValue.Len(); i++ </span><span class="cov8" title="1">{
+                                elemValue := srcValue.Index(i)
+                                destValue.Index(i).Set(elemValue.Convert(destType.Elem()))
+                        }</span>
+                        <span class="cov8" title="1">return nil</span>
+                }
+                <span class="cov8" title="1">destValue.Set(srcValue)</span>
+        case reflect.Pointer:<span class="cov8" title="1">
+                referencedDestType := destType.Elem()
+                referencedSourceType := srcType.Elem()
+                if referencedSourceType.Kind() != referencedDestType.Kind() </span><span class="cov0" title="0">{
+                        return IncompatibleTypesErr{src: srcType, dest: destType}
+                }</span>
+
+                <span class="cov8" title="1">if srcValue.IsNil() </span><span class="cov0" title="0">{
+                        return nil
+                }</span>
+
+                <span class="cov8" title="1">if referencedSourceType == referencedDestType </span><span class="cov8" title="1">{
+                        destValue.Set(srcValue)
+                }</span>
+                <span class="cov8" title="1">destValue.Set(srcValue.Convert(destValue.Type()))</span>
+        default:<span class="cov8" title="1">
+                if srcType.Kind() != destType.Kind() </span><span class="cov0" title="0">{
+                        return IncompatibleTypesErr{src: srcType, dest: destType}
+                }</span>
+                <span class="cov8" title="1">if destValue.Type() != srcValue.Type() </span><span class="cov8" title="1">{
+                        srcValue = srcValue.Convert(destValue.Type())
+                }</span>
+
+                <span class="cov8" title="1">destValue.Set(srcValue)</span>
+        }
+        <span class="cov8" title="1">return nil</span>
+}
+
+// MapSlice maps slices...
+func (m Config[S, D]) MapSlice(src []S) ([]D, error) <span class="cov8" title="1">{
+
+        var ret []D
+        for _, item := range src </span><span class="cov8" title="1">{
+                mappedItem, err := m.Map(item)
+                if err != nil </span><span class="cov0" title="0">{
+                        return nil, err
+                }</span>
+                <span class="cov8" title="1">ret = append(ret, mappedItem)</span>
+        }
+        <span class="cov8" title="1">return ret, nil</span>
+}
+
+// Map from S (source type) to D (destination type)
+func (m Config[S, D]) Map(src S) (D, error) <span class="cov8" title="1">{
+        dest := new(D)
+
+        srcValue := reflect.ValueOf(&amp;src)
+        srcType := m.srcType
+        destValue := reflect.ValueOf(dest)
+        destType := m.destType
+
+        for j := 0; j &lt; m.destFields; j++ </span><span class="cov8" title="1">{
+                destFieldType := destType.Field(j)
+                if !destFieldType.IsExported() </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov8" title="1">destFieldValue := destValue.Elem().Field(j)
+                found := false
+                fieldMapping, ok := m.fieldMappings[destFieldType.Name]
+                if ok </span><span class="cov8" title="1">{
+                        err := fieldMapping.apply(src, destFieldValue)
+                        if err != nil </span><span class="cov0" title="0">{
+                                return *dest, err
+                        }</span>
+                        <span class="cov8" title="1">continue</span>
+                }
+                <span class="cov8" title="1">for i := 0; i &lt; m.srcFields; i++ </span><span class="cov8" title="1">{
+                        srcFieldValue := srcValue.Elem().Field(i)
+                        srcFieldType := srcType.Field(i)
+                        if destFieldType.Name == srcFieldType.Name </span><span class="cov8" title="1">{
+                                found = true
+                                if err := m.mapAny(srcFieldType.Type, srcFieldValue, destFieldType.Type, destFieldValue); err != nil </span><span class="cov0" title="0">{
+                                        return *dest, err
+                                }</span>
+                                <span class="cov8" title="1">break</span>
+                        }
+                }
+                <span class="cov8" title="1">if !found </span><span class="cov8" title="1">{
+                        return *dest, fmt.Errorf("field '%s' not found in source type '%s'", destFieldType.Name, reflect.TypeOf(src))
+                }</span>
+        }
+
+        <span class="cov8" title="1">return *dest, nil</span>
+}
+
+type Opts struct {
+        mapFunc func(any) (any, error)
+        ignore  bool
+}
+
+func (o Opts) apply(src any, destValue reflect.Value) error <span class="cov8" title="1">{
+        if o.ignore </span><span class="cov8" title="1">{
+                return nil
+        }</span>
+        <span class="cov8" title="1">if o.mapFunc == nil </span><span class="cov0" title="0">{
+                return nil
+        }</span>
+
+        <span class="cov8" title="1">v, err := o.mapFunc(src)
+        if err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov8" title="1">destValue.Set(reflect.ValueOf(v))
+        return nil</span>
+}
+
+// IgnoreField asks the Config to avoid mapping this field
+func IgnoreField() func(o *Opts) <span class="cov8" title="1">{
+        return func(o *Opts) </span><span class="cov8" title="1">{
+                o.ignore = true
+        }</span>
+}
+
+// MapField asks the config to map with the mapFunc
+func MapField[S any](mapFunc func(S) (any, error)) func(o *Opts) <span class="cov8" title="1">{
+        return func(o *Opts) </span><span class="cov8" title="1">{
+                o.mapFunc = func(s any) (any, error) </span><span class="cov8" title="1">{
+                        return mapFunc(s.(S))
+                }</span>
+        }
+}
+
+// findStructField looks for a field in the given struct.
+// The field being looked for should be a pointer to the actual struct field.
+// If found, the field info will be returned. Otherwise, nil will be returned.
+// From https://github.com/go-ozzo/ozzo-validation
+func findStructField(structValue reflect.Value, fieldValue reflect.Value) *reflect.StructField <span class="cov8" title="1">{
+        ptr := fieldValue.Pointer()
+        for i := structValue.NumField() - 1; i &gt;= 0; i-- </span><span class="cov8" title="1">{
+                sf := structValue.Type().Field(i)
+                if ptr == structValue.Field(i).UnsafeAddr() </span><span class="cov8" title="1">{
+                        // do additional type comparison because it's possible that the address of
+                        // an embedded struct is the same as the first field of the embedded struct
+                        if sf.Type == fieldValue.Elem().Type() </span><span class="cov8" title="1">{
+                                return &amp;sf
+                        }</span>
+                }
+                <span class="cov8" title="1">if sf.Anonymous </span><span class="cov0" title="0">{
+                        // delve into anonymous struct to look for the field
+                        fi := structValue.Field(i)
+                        if sf.Type.Kind() == reflect.Ptr </span><span class="cov0" title="0">{
+                                fi = fi.Elem()
+                        }</span>
+                        <span class="cov0" title="0">if fi.Kind() == reflect.Struct </span><span class="cov0" title="0">{
+                                if f := findStructField(fi, fieldValue); f != nil </span><span class="cov0" title="0">{
+                                        return f
+                                }</span>
+                        }
+                }
+        }
+        <span class="cov0" title="0">return nil</span>
+}
+
+// ForFieldName registers mapping options by the struct field's name
+func (m Config[S, D]) ForFieldName(name string, option func(o *Opts)) Config[S, D] <span class="cov8" title="1">{
+        _, found := m.destType.FieldByName(name)
+        if !found </span><span class="cov0" title="0">{
+                panic(fmt.Errorf("destination has no field named %s", name))</span>
+        }
+        <span class="cov8" title="1">opts, found := m.fieldMappings[name]
+        if !found </span><span class="cov8" title="1">{
+                opts = Opts{}
+        }</span>
+        <span class="cov8" title="1">option(&amp;opts)
+        m.fieldMappings[name] = opts
+        return m</span>
+}
+
+// ForField registers mapping options by a fieldFunc. The fieldFunc MUST return a pointer to a struct field of *D.
+// ForField(func(d *Foo) any { return &amp;d.Bar }, ...)
+func (m Config[S, D]) ForField(fieldFunc func(d *D) any, option func(o *Opts)) Config[S, D] <span class="cov8" title="1">{
+        d := new(D)
+        field := fieldFunc(d)
+        structValue := reflect.ValueOf(d)
+        fieldValue := reflect.ValueOf(field)
+
+        if structValue.IsNil() </span><span class="cov0" title="0">{
+                // treat a nil struct pointer as valid
+                panic("value can not be nil")</span>
+        }
+
+        <span class="cov8" title="1">if structValue.Kind() != reflect.Ptr || !structValue.IsNil() &amp;&amp; structValue.Elem().Kind() != reflect.Struct </span><span class="cov0" title="0">{
+                // must be a pointer to a struct
+                panic("destination was not a struct")</span>
+        }
+
+        <span class="cov8" title="1">structValue = structValue.Elem()
+
+        if fieldValue.Kind() != reflect.Ptr </span><span class="cov0" title="0">{
+                panic("fieldFunc return value must be pointer to struct field")</span>
+        }
+
+        <span class="cov8" title="1">structField := findStructField(structValue, fieldValue)
+        if structField == nil </span><span class="cov0" title="0">{
+                panic(fmt.Errorf("struct field could not be identified from fieldFunc"))</span>
+        }
+
+        <span class="cov8" title="1">return m.ForFieldName(structField.Name, option)</span>
+}
+
+// MapSlice generic helper to map []A to []B
+func MapSlice[A, B any](slice []A, mapper func(input A) B) (res []B) <span class="cov8" title="1">{
+        for _, item := range slice </span><span class="cov8" title="1">{
+                res = append(res, mapper(item))
+        }</span>
+        <span class="cov8" title="1">return</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
